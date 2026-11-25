@@ -1,0 +1,79 @@
+{
+ "_doc": "Phase 3 gold-making signals. Each signal lights up on ANY ranked option naming a member mineral (any rank), not just the winner. kind=any: strongest member evidence. kind=assemblage (unused now): needs every 'require' group in the neighbourhood. Orogenic was sericite+carbonate+chlorite but that is background here; it is now the rare V/Cr micas alone. kind=ring: experimental annulus-vs-core test on member evidence. Colours are neon so hits read on a desert basemap.",
+ "high_sulfidation": {
+  "label": "Pyrophyllite / zunyite (high-sulfidation)",
+  "color": [
+   255,
+   20,
+   60
+  ],
+  "kind": "any",
+  "members": [
+   "pyrophyllite",
+   "zunyite"
+  ]
+ },
+ "low_sulfidation": {
+  "label": "NH4 minerals + cinnabar (low-sulfidation, hot-spring)",
+  "color": [
+   245,
+   53,
+   170
+  ],
+  "kind": "any",
+  "members": [
+   "buddingtonite",
+   "ammonioalunite",
+   "ammoniojarosite",
+   "cinnabar"
+  ]
+ },
+ "jarosite": {
+  "label": "Jarosite (acid sulfate, oxidised sulfides)",
+  "color": [
+   57,
+   255,
+   20
+  ],
+  "kind": "any",
+  "members": [
+   "jarosite"
+  ]
+ },
+ "_on_ice": {
+  "_note": "Not built (keys under _ are skipped). Kept for the future 'shapes' work: zoning rings, lines, downstream-to-source tracing.",
+  "mica_ring": {
+   "label": "Mica ring tester (experimental)",
+   "color": [
+    40,
+    190,
+    240
+   ],
+   "kind": "ring",
+   "members": [
+    "muscovite",
+    "illite",
+    "paragonite",
+    "phengite",
+    "sericite"
+   ],
+   "core": 3,
+   "ring": 9,
+   "in_heat": false
+  },
+  "orogenic": {
+   "label": "Roscoelite / fuchsite (V- and Cr-mica, orogenic gold)",
+   "color": [
+    20,
+    80,
+    255
+   ],
+   "kind": "any",
+   "members": [
+    "roscoelite",
+    "fuchsite"
+   ],
+   "_note": "On ice 2026-11-22: the roscoelite rule only uses the mica bands (no V/Cr test) and there is no fuchsite reference; do not publish until a real test exists."
+  }
+ }
+}

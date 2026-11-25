@@ -1,0 +1,30 @@
+{
+ "_note": "Swayze et al. 2014 (Econ. Geol. 109:1179) Fig. 5B/8 2-um legend colours, each with a recipe in bandcheck species. recolor.py --by swayze scores every cluster against every recipe: a clear match takes the class colour exactly, an in-between mix blends its two nearest classes. Species not named in a recipe still count at half weight toward recipes that name a sibling from the same family (families.json).",
+ "_match": 0.60,
+ "_classes": {
+  "K-alunite":                 {"rgb": [239, 66, 35],   "recipe": {"alunite": 1}},
+  "Na-K alunite":              {"rgb": [153, 88, 163],  "recipe": {"natroalunite": 1}},
+  "NH4 alunite (not in Swayze)": {"rgb": [234, 193, 219], "recipe": {"ammonioalunite": 1}},
+  "alunite + kaolinite":       {"rgb": [185, 166, 49],  "recipe": {"alunite": 0.5, "kaolinite": 0.3, "halloysite": 0.1, "nacrite": 0.1}},
+  "buddingtonite + Na-mont":   {"rgb": [247, 168, 170], "recipe": {"buddingtonite": 0.6, "montmorillonite": 0.4}},
+  "well-ordered kaolinite":    {"rgb": [246, 235, 19],  "recipe": {"kaolinite": 1}},
+  "disordered kaolinite":      {"rgb": [190, 214, 47],  "recipe": {"halloysite": 0.5, "nacrite": 0.3, "kaolinite": 0.2}},
+  "dickite":                   {"rgb": [222, 64, 151],  "recipe": {"dickite": 1}},
+  "kaolinite + white mica":    {"rgb": [110, 204, 221], "recipe": {"kaolinite": 0.35, "halloysite": 0.25, "muscovite": 0.4}},
+  "Na-montmorillonite":        {"rgb": [62, 188, 165],  "recipe": {"montmorillonite": 0.7, "smectite": 0.15, "beidellite": 0.15}},
+  "nontronite":                {"rgb": [252, 199, 155], "recipe": {"nontronite": 1}},
+  "white mica (high Al)":      {"rgb": [252, 210, 5],   "recipe": {"paragonite": 1}},
+  "white mica":                {"rgb": [63, 105, 178],  "recipe": {"muscovite": 1}},
+  "white mica (lower Al)":     {"rgb": [246, 143, 29],  "recipe": {"illite": 0.6, "phengite": 0.4}},
+  "white mica (low Al)":       {"rgb": [254, 229, 191], "recipe": {"phlogopite": 0.5, "lepidolite": 0.25, "margarite": 0.25}},
+  "chlorite + white mica":     {"rgb": [149, 166, 58],  "recipe": {"chlorite": 0.5, "clinochlore": 0.2, "muscovite": 0.3}},
+  "calcite":                   {"rgb": [115, 191, 67],  "recipe": {"calcite": 1}},
+  "calcite + white mica":      {"rgb": [51, 116, 162],  "recipe": {"calcite": 0.5, "muscovite": 0.5}},
+  "calcite + Na-mont":         {"rgb": [147, 207, 241], "recipe": {"calcite": 0.5, "montmorillonite": 0.5}},
+  "dolomite/aragonite (not in Swayze)": {"rgb": [80, 160, 95], "recipe": {"dolomite": 0.5, "aragonite": 0.5}},
+  "hydrated silica":           {"rgb": [243, 243, 244], "recipe": {"chalcedony": 1}},
+  "opal":                      {"rgb": [217, 127, 114], "recipe": {"opal": 1}},
+  "pyrophyllite (not in Swayze)": {"rgb": [120, 50, 30], "recipe": {"pyrophyllite": 1}},
+  "Fe-only, no 2-um match":    {"rgb": [45, 35, 35],    "recipe": {"hematite": 0.6, "goethite": 0.2, "ferrihydrite": 0.2}}
+ }
+}

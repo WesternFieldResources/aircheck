@@ -1,0 +1,13 @@
+{
+ "_note": "Family membership for fingerprints. Species not listed become their own one-member family. Edit freely; re-run aircheck/fingerprint.py (no re-ranking needed).",
+ "mica": ["muscovite", "illite", "paragonite", "phengite", "lepidolite", "sericite", "roscoelite", "biotite", "phlogopite", "margarite"],
+ "kaolin": ["kaolinite", "dickite", "halloysite", "nacrite"],
+ "smectite": ["smectite", "montmorillonite", "beidellite", "nontronite", "saponite", "hectorite"],
+ "carbonate": ["calcite", "dolomite", "aragonite", "magnesite", "hydromagnesite", "siderite", "rhodochrosite", "strontianite", "witherite", "ankerite"],
+ "chlorite": ["chlorite", "clinochlore", "chamosite", "thuringite", "cookeite"],
+ "amphibole": ["amphibole", "actinolite", "hornblende", "tremolite", "riebeckite", "richterite", "cummingtonite"],
+ "fe-oxide": ["hematite", "goethite", "lepidocrocite", "ferrihydrite", "schwertmannite"],
+ "alunite": ["alunite", "natroalunite", "ammonioalunite"],
+ "epidote": ["epidote", "clinozoisite", "zoisite"],
+ "silica": ["chalcedony", "opal", "quartz"]
+}
