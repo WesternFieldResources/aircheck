@@ -47,7 +47,7 @@ python ops/emit_dustran.py --nasa-rfl L2A_RFL.nc my_area             # EMIT refl
 
 Each run unpacks the download, reads the scene geometry from its own files, computes the gas
 optical depths for that geometry, corrects the scene with DUSTRAN, reports the spectrometer seam
-check, and then runs the mapping steps below. Every choice is a flag with its default printed in
+check and the sun-photometer station check (Classic), and then runs the mapping steps below. Every choice is a flag with its default printed in
 the log (`<areas>/<area>/_work/pipeline.log`).
 
 ## Step by step (from a reflectance cube)
