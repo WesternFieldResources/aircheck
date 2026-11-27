@@ -13,8 +13,7 @@ lines are never merged, since they can be years apart):
                             gives one legend checkbox per signal (its colour) with weak / moderate / strong
                             children at increasing opacity,
                             applied automatically on add. Transparent outside the polygons.
-    <area>_family24.tif     cluster maps (palette embedded)
-    <area>_species24.tif
+    <area>_species24.tif    species-fingerprint cluster map (palette embedded)
     <area>_truecolour.tif
 Needs QGIS's Python (GDAL/OGR + PyQGIS for the stored styles).
 """
@@ -115,7 +114,7 @@ def publish(area, cfg):
             if src.exists():
                 print(f"  {fl.name} {name}: {polygonize([src], name, c.get('label', name), lyr)} polygons", flush=True)
         lyr = None; ds = None
-        for c in ("family24", "species24"):
+        for c in ("species24",):
             src = fl / c / product(fl, c)
             if src.exists():
                 shutil.copyfile(src, out(f"{c}.tif"))

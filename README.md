@@ -72,8 +72,7 @@ it count as no data. Add `--previews` to `signals.py` / `recolor.py` for PNG qui
 ```
 <areas>/<area>/
   <area>_signals.gpkg       one polygon layer per mineral-system signal, styled weak/moderate/strong
-  <area>_family24.tif       family units, palette embedded
-  <area>_species24.tif      species units
+  <area>_species24.tif      species-fingerprint units, palette embedded (colour key: aircheck/config/family_colors.json)
   <area>_truecolour.tif
   _work/                    runs and internals, one folder per flight line
 ```

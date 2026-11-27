@@ -21,7 +21,7 @@ Steps, all logged to AREA/_work/pipeline.log:
      --water-iron: refit water per pixel by shape with iron references in the fit (dustran.wateriron).
   4b. station check (dustran.stations): AERONET sites within 200 km, points within +-60 min of the
      overpass; AOD, Angstrom and water vs the run's. Reported in the log and summary, never fed back.
-  5. bandcheck: rank, fingerprint, clusters (family, species), signals, basemap, publish.
+  5. bandcheck: rank, fingerprint, species clusters (recoloured), signals, basemap, publish.
 Nothing is tuned by hand; every choice above is a flag with its default printed in the log.
 """
 import argparse, json, subprocess, sys, tarfile, time
@@ -138,8 +138,8 @@ def main():
     b = HERE / "aircheck"
     sh([BPY, b / "rank.py", hdr, run, "--workers", a.workers], HERE)
     sh([BPY, b / "fingerprint.py", run], HERE)
-    sh([BPY, b / "clusters.py", run], HERE)
-    sh([BPY, b / "clusters.py", run, "--level", "species"], HERE)
+    sh([BPY, b / "clusters.py", run, "--level", "species"], HERE)   # one map: species24 (ranked species fingerprint)
+    sh([BPY, b / "recolor.py", run, "species24"], HERE)              # colour key (config/family_colors.json)
     sh([BPY, b / "signals.py", run], HERE)
     sh([BPY, b / "basemap.py", run], HERE)
     sh([QGIS, b / "publish.py", area], HERE)

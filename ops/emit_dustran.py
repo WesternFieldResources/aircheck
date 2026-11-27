@@ -14,7 +14,7 @@ DUSTRAN mode:
      water table up to --water-max x standard (default 4; DUSTRAN's own default 2.5 clamped 45% of
      the humid 2024-08-02 Montana scene). Pixels at the table top are counted and flagged above 1%.
      Single spectrometer, so the seam check reports none. No station check (Classic-only for now).
-  5. bandcheck: rank, fingerprint, clusters (family, species), signals, basemap, publish.
+  5. bandcheck: rank, fingerprint, species clusters (recoloured), signals, basemap, publish.
 """
 import argparse, subprocess, sys, time
 from pathlib import Path
@@ -96,8 +96,8 @@ def main():
         hdr, run = f"{out}_rfl_img.hdr", area / "_work" / f"emit{stamp}dustran"
     sh([BPY, b / "rank.py", hdr, run, "--workers", a.workers], HERE)
     sh([BPY, b / "fingerprint.py", run], HERE)
-    sh([BPY, b / "clusters.py", run], HERE)
-    sh([BPY, b / "clusters.py", run, "--level", "species"], HERE)
+    sh([BPY, b / "clusters.py", run, "--level", "species"], HERE)   # one map: species24 (ranked species fingerprint)
+    sh([BPY, b / "recolor.py", run, "species24"], HERE)              # colour key (config/family_colors.json)
     sh([BPY, b / "signals.py", run], HERE)
     sh([BPY, b / "basemap.py", run], HERE)
     sh([QGIS, b / "publish.py", area], HERE)
