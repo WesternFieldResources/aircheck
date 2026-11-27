@@ -1,7 +1,7 @@
 """One command: a newly downloaded AVIRIS Classic radiance -> DUSTRAN reflectance -> bandcheck maps for QGIS.
 
     python ops/classic_dustran.py DOWNLOAD AREA [--rows R0 R1] [--aod 0.05] [--angstrom 1.2]
-                                  [--o3-du DU] [--workers 16] [--fresh-gas]
+                                  [--o3-du DU] [--workers 16] [--fresh-gas] [--selfcal] [--water-iron]
 
 DOWNLOAD  the radiance tarball (fYYMMDDtNNpNNrNN.tar.gz) or its unpacked *rdn_X folder.
 AREA      output folder name under the areas folder (aircheck/paths.py) (e.g. cerbat_north_dustran).
@@ -16,6 +16,9 @@ Steps, all logged to AREA/_work/pipeline.log:
   4. DUSTRAN whole-scene correction (dustran.batch): band shift fitted per spectrometer from the
      scene, CO2 for the flight year, dust AOD (default 0.05 at 550 nm, Angstrom 1.2), seam check,
      bad-band list (provider > scene > default). Cube and water map on D:.
+     --selfcal: first fit the band table from the scene (dustran.selfcal: offset, slope and width per
+     spectrometer from solar, O2, water, CO2 and CH4 lines) and model with it instead of --shift fit.
+     --water-iron: refit water per pixel by shape with iron references in the fit (dustran.wateriron).
   4b. station check (dustran.stations): AERONET sites within 200 km, points within +-60 min of the
      overpass; AOD, Angstrom and water vs the run's. Reported in the log and summary, never fed back.
   5. bandcheck: rank, fingerprint, clusters (family, species), signals, basemap, publish.
@@ -41,6 +44,9 @@ def main():
     ap.add_argument("--o3-du", type=float, default=None)
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--fresh-gas", action="store_true")
+    ap.add_argument("--selfcal", action="store_true", help="fit the band table from the scene first")
+    ap.add_argument("--water-iron", action="store_true", help="water fit by shape, with iron references")
+    ap.add_argument("--water-max", type=float, default=None, help="top of DUSTRAN's water table (x standard)")
     a = ap.parse_args()
 
     area = AREAS / a.area
@@ -98,10 +104,21 @@ def main():
         sh([DPY, "-W", "ignore", "experiments/playa_gas_tau.py", d, *args, "--ground", g, "--sensor", s], DUSTRAN)
 
     # 4. DUSTRAN
-    prefix = CUBES / f"{line}_{a.area}" / f"{line}dustran"
-    cmd = [DPY, "-W", "ignore", "-m", "dustran.batch", rdn, prefix, "--taudirs", f"{tau / 'tau_vnir'},{tau / 'tau_swir'}",
-           "--ground", g, "--sensor", s, "--year", geo["year"], "--shift", "fit",
-           "--aod", a.aod, "--angstrom", a.angstrom]
+    prefix = CUBES / f"{line}_{Path(a.area).name}" / f"{line}dustran"
+    taus = f"{tau / 'tau_vnir'},{tau / 'tau_swir'}"
+    cmd = [DPY, "-W", "ignore", "-m", "dustran.batch", rdn, prefix, "--taudirs", taus,
+           "--ground", g, "--sensor", s, "--year", geo["year"], "--aod", a.aod, "--angstrom", a.angstrom]
+    if a.selfcal:
+        cal = prefix.parent / f"{line}_selfcal.json"
+        sh([DPY, "-W", "ignore", "-m", "dustran.selfcal", rdn, cal, "--taudirs", taus,
+            "--ground", g, "--sensor", s, "--year", geo["year"]], DUSTRAN)
+        cmd += ["--selfcal", cal]
+    else:
+        cmd += ["--shift", "fit"]
+    if a.water_iron:
+        cmd += ["--water-iron"]
+    if a.water_max:
+        cmd += ["--water-max", a.water_max]
     if a.o3_du:
         cmd += ["--o3-du", a.o3_du]
     if a.rows:

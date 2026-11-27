@@ -82,7 +82,7 @@ def main():
             if all((dd / f"tau_{x}.npz").exists() for x in args[1:args.index("--wl")]) and not a.fresh_gas:
                 log(f"gas: reusing {dd}"); continue
             sh([DPY, "-W", "ignore", "experiments/playa_gas_tau.py", dd, *args, "--ground", g, "--sensor", s], DUSTRAN)
-        out = CUBES / f"emit{stamp}_{area_name}" / f"emit{stamp}dustran"
+        out = CUBES / f"emit{stamp}_{Path(area_name).name}" / f"emit{stamp}dustran"
         sh([DPY, "-W", "ignore", "-m", "dustran.batch", f"{prefix}_img.hdr", out, "--obs", f"{prefix}_obs_ort.hdr",
             "--taudirs", f"{tau / 'tau_vnir'},{tau / 'tau_swir'}", "--ground", g, "--sensor", s, "--year", year,
             "--shift", "fit", "--aod", a.aod, "--angstrom", a.angstrom, "--water-max", a.water_max], DUSTRAN)
