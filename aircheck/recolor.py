@@ -6,9 +6,9 @@ Every cluster's colour comes from what it is made of, measured the same way for 
 its pixels' mean family shares (fingerprint.npz "family"), whether the map was clustered on
 species or on families. So the same blend gets the same colour in both maps.
 
-Colour = blend of fixed family colours (config/family_colors.json), weighted by (share x boost) squared,
-so the dominant family sets the hue and the runner-up tints it. Clusters that end up too
-similar (CIE Lab distance < --min-delta) are pushed apart in lightness only, so hue keeps
+Colour = blend of fixed family colours (config/family_colors.json), weighted by share x boost
+(straight, not squared), so the dominant family sets the hue and runners-up tint it in proportion.
+Clusters are then separated in shade (lightness/saturation) around their own blended hue, so hue keeps
 its meaning. Rare, telling families (_boost) count extra so they show through.
 
 Rewrites the colormap of CLUSTERDIR/<area>_<flight>_<CLUSTERDIR>.tif, updates its _legend.csv (r, g, b, families)
@@ -87,10 +87,39 @@ def family_shares(run, labels, key="family"):
     return out, names
 
 
-def mix(share, names, palette, other, boost):
-    w = (share.astype(np.float64) * np.array([boost.get(n, 1.0) for n in names])) ** 2
-    cols = np.array([palette.get(n, other) for n in names], np.float64)
-    return (w[:, None] * cols).sum(0) / max(w.sum(), 1e-12)
+def mix(share, names, palette, other, boost, max_shift=0.08, rare_min=0.2):
+    """Dominant wins: the family with the largest share sets the hue and keeps its saturation.
+    Runners-up only nudge the hue toward their own (at most max_shift of the colour wheel, ~29 deg, only toward neighbouring non-pale hues, so yellow
+    slides toward chlorite green but kaolin only pales it) and pull lightness toward theirs. Averaging RGB made opposite colours
+    cancel (carbonate blue + mica yellow = grey, iron red + pale clay = salmon).
+    Boosted (rare) families can take over the hue only once their own share reaches rare_min; below that the
+    boost just strengthens their nudge, so a 12% silica trace tints a playa instead of turning it cyan."""
+    import colorsys
+    s = share.astype(np.float64)
+    e = s * np.array([boost.get(n, 1.0) for n in names])
+    if e.sum() <= 0:
+        return np.array(other, np.float64)
+    hls = [colorsys.rgb_to_hls(*(np.asarray(palette.get(n, other), float) / 255)) for n in names]
+    lead = np.where((s >= rare_min) | (np.array([boost.get(n, 1.0) for n in names]) == 1.0), e, s)
+    d = int(np.argmax(lead)); h0, l0, s0 = hls[d]
+    dh, dark, lw, ls = 0.0, 0.0, e[d], e[d] * l0
+    for j in np.flatnonzero(e > 0):
+        if j == d:
+            continue
+        hj, lj, sj = hls[j]
+        t = e[j] / (e[d] + e[j])
+        gap = ((hj - h0 + 0.5) % 1) - 0.5
+        if sj > 0.15 and (lj < 0.75 or l0 >= 0.7) and abs(gap) <= 0.25:  # pull only toward NEIGHBOURING hues; pale ones only pull pale leaders (kaolin->alunite)
+            dh += t * gap                                  # opposite hues (mica vs carbonate) only shift lightness
+            if lj < l0 - 0.05:
+                dark += t * abs(gap)                       # only a DARKER neighbour (chlorite under mica) dulls the colour
+        lw += e[j]; ls += e[j] * lj
+    shift = float(np.clip(0.5 * dh, -max_shift, max_shift))
+    dull = min(0.5 * dark, max_shift)
+    h = (h0 + shift) % 1
+    l = 0.5 * l0 + 0.5 * ls / lw - 1.5 * dull               # mica->chlorite goes olive, not acid; kaolin->alunite stays clean
+    s0 = s0 * (1 - 3 * dull)                                 # (no mauve: pale-to-pale shifts keep lightness and saturation)
+    return np.array(colorsys.hls_to_rgb(h, l, s0)) * 255
 
 
 def separate(rgb, sizes, min_delta):
@@ -115,31 +144,34 @@ def separate(rgb, sizes, min_delta):
     return [tuple(int(round(v)) for v in np.clip(lab2rgb(l[None, None])[0, 0] * 255, 0, 255)) for l in lab]
 
 
-def spread(raw, fam_share, sp_share, sizes):
-    """Family and species maps: each cluster keeps its dominant family's hue (within +-0.02 per member, at most
-    +-0.15, of the group's mean blended hue) but its shade is chosen to be as far as possible (CIE Lab) from every colour
-    already used: largest clusters first, farthest-point choice over a hue x lightness x saturation
-    grid. Clusters alone in their family keep their blended colour."""
+def spread(raw, fam_share, sp_share, sizes, min_delta=10.0):
+    """Family and species maps: each cluster keeps ITS OWN blended colour; only if it is within min_delta (CIE Lab)
+    of a colour already used (largest clusters first) does it move, to the nearest shade of its own hue that is
+    distinct. Dark shades may be deep and
+    saturated (navy, wine); pale shades are capped so they never go neon.
+    (Previously a cluster could take any hue within +-0.15 of its family group at full saturation, which
+    turned e.g. a carbonate-chlorite cluster violet: contrast with no meaning.)"""
     import colorsys
     from skimage.color import rgb2lab
-    n = len(raw); dom = np.argmax(fam_share, 1)
-    lab = lambda c: rgb2lab(np.asarray(c, float)[None, None] / 255.0)[0, 0]
-    cand = {}
-    for g in np.unique(dom):
-        idx = np.flatnonzero(dom == g)
-        h0, _, _ = colorsys.rgb_to_hls(*(np.mean([raw[i] for i in idx], 0) / 255))
-        w = min(0.15, 0.02 * len(idx))                 # small groups stay close to their family hue
-        rgb = [] if len(idx) == 1 else [tuple(int(round(v * 255)) for v in colorsys.hls_to_rgb((h0 + dh) % 1, l, sa))
-               for dh in np.linspace(-w, w, 13) for l in np.linspace(0.22, 0.86, 17) for sa in (0.45, 0.7, 0.95)]
-        rgb = [tuple(int(round(v)) for v in raw[i]) for i in idx] + rgb      # the blended colours are candidates too
-        cand[g] = (np.array(rgb), rgb2lab(np.array(rgb)[None] / 255.0)[0])
-    out = [None] * n; used = []
+    out = [None] * len(raw); used = []
     for i in np.argsort(-np.asarray(sizes)):
-        C, L = cand[dom[i]]
-        if not used:
-            k = int(np.argmin(np.linalg.norm(L - lab(raw[i]), axis=1)))   # biggest cluster: closest to its blend
-        else:
-            k = int(np.argmax(np.min(np.linalg.norm(L[:, None] - np.array(used)[None], axis=2), 1)))
+        h0, l0, s0 = colorsys.rgb_to_hls(*(np.asarray(raw[i], float) / 255))
+        C = [tuple(int(round(v)) for v in raw[i])]
+        # greyish blends stay greyish (their hue is weak, so saturating them would invent a colour)
+        for dh in (-0.02, 0.0, 0.02):
+            for l in np.linspace(max(0.18, l0 - 0.4), min(0.88, l0 + 0.4), 17):
+                cap = 0.95 if l < 0.45 else (0.9 if l < 0.7 else 0.75)   # pale may be bright (Cerbat roads), not neon
+                for sa in (0.75 * s0, s0, s0 + 0.15 * (s0 > 0.3)):
+                    C.append(tuple(int(round(v * 255)) for v in
+                                   colorsys.hls_to_rgb((h0 + dh) % 1, l, min(sa, cap))))
+        C = np.array(C); L = rgb2lab(C[None] / 255.0)[0]
+        # Keep the blend unless it is nearly identical to a colour already used; then take the closest shade that
+        # is just distinct. Maximal spreading made same-family neighbours alternate light/dark (salt-and-pepper)
+        # and drowned the between-family contrast that makes e.g. Cerbat's gold roads cut through navy.
+        far = np.min(np.linalg.norm(L[:, None] - np.array(used)[None], axis=2), 1) if used else np.full(len(L), 99.0)
+        ok = far >= min_delta
+        drift = np.linalg.norm(L - L[0], axis=1)
+        k = 0 if ok[0] else int(np.argmin(np.where(ok, drift, 1e9 - far)))
         out[i] = tuple(int(v) for v in C[k]); used.append(L[k])
     return out
 
@@ -169,7 +201,7 @@ def legend_png(path, rows, title):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("run"); ap.add_argument("clusterdirs", nargs="+")
-    ap.add_argument("--min-delta", type=float, default=12.0, help="minimum CIE Lab distance between clusters")
+    ap.add_argument("--min-delta", type=float, default=10.0, help="minimum CIE Lab distance between clusters")
     ap.add_argument("--by", choices=["family", "species", "swayze"], default="family",
                     help="species = each species its own shade of its family colour; "
                          "swayze = Swayze 2014 legend colours where a cluster matches his class, blends otherwise")
@@ -212,7 +244,7 @@ def main(argv=None):
             cols = raw                       # a shared class colour is the point
         else:
             fs = np.array([shares[int(r["cluster"])] for r in rows])
-            cols = spread(raw, fs, fs, [int(r["pixels"]) for r in rows])
+            cols = spread(raw, fs, fs, [int(r["pixels"]) for r in rows], a.min_delta)
         for i, (r, c) in enumerate(zip(rows, cols)):
             r["r"], r["g"], r["b"] = c
             r["families"] = describe(shares[int(r["cluster"])], names)
